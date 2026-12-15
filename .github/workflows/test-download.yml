@@ -5,11 +5,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Scarica la pagina open data
+      - name: Prova i file veri
         run: |
-          curl -sS -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36" -o pagina.html -w "Codice risposta: %{http_code}\n" "https://www.ilportaleofferte.it/portaleOfferte/it/open-data.page"
-          ls -la pagina.html
-      - name: Cerca i link ai file
-        run: |
-          grep -oiE 'href="[^"]*\.(csv|xml|zip)[^"]*"' pagina.html | head -50 || echo "Nessun link trovato"
-          grep -oiE '[^"]*MLIBERO[^"]*' pagina.html | head -20 || true
+          BASE="https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerteML"
+          for GIORNI in 0 1 2 3; do
+            D=$(date -d "-$GIORNI day" +%Y%m%d)
+            AM=$(date -d "-$GIORNI day" +%Y_%-m)
+            for T in E G; do
+              URL="$BASE/$AM/PO_Offerte_${T}_MLIBERO_$D.xml"
+              CODICE=$(curl -s -L -o "prova_${T}_$D.xml" -w "%{http_code}" -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36" "$URL")
+              echo "Tipo $T giorno $D -> codice $CODICE -> $(stat -c%s prova_${T}_$D.xml) byte"
+            done
+          done
