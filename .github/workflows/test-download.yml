@@ -1,0 +1,15 @@
+name: Test download
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica la pagina open data
+        run: |
+          curl -sS -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36" -o pagina.html -w "Codice risposta: %{http_code}\n" "https://www.ilportaleofferte.it/portaleOfferte/it/open-data.page"
+          ls -la pagina.html
+      - name: Cerca i link ai file
+        run: |
+          grep -oiE 'href="[^"]*\.(csv|xml|zip)[^"]*"' pagina.html | head -50 || echo "Nessun link trovato"
+          grep -oiE '[^"]*MLIBERO[^"]*' pagina.html | head -20 || true
