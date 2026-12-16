@@ -5,15 +5,22 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Prova i file veri
+      - name: Prova con identita diverse
         run: |
-          BASE="https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerteML"
-          for GIORNI in 0 1 2 3; do
-            D=$(date -d "-$GIORNI day" +%Y%m%d)
-            AM=$(date -d "-$GIORNI day" +%Y_%-m)
-            for T in E G; do
-              URL="$BASE/$AM/PO_Offerte_${T}_MLIBERO_$D.xml"
-              CODICE=$(curl -s -L -o "prova_${T}_$D.xml" -w "%{http_code}" -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36" "$URL")
-              echo "Tipo $T giorno $D -> codice $CODICE -> $(stat -c%s prova_${T}_$D.xml) byte"
-            done
-          done
+          BASE="https://www.ilportaleofferte.it/portaleOfferte"
+          D=$(date -d "-1 day" +%Y%m%d)
+          AM=$(date -d "-1 day" +%Y_%-m)
+          FILE="$BASE/resources/opendata/csv/offerteML/$AM/PO_Offerte_E_MLIBERO_$D.xml"
+          PAGINA="$BASE/it/open-data.page"
+          echo "--- 1) curl normale ---"
+          curl -s -L -o a1.out -w "pagina: %{http_code}\n" "$PAGINA"
+          curl -s -L -o a2.out -w "file: %{http_code}\n" "$FILE"
+          echo "--- 2) identita Python ---"
+          curl -s -L -A "Python-urllib/3.12" -o b1.out -w "pagina: %{http_code}\n" "$PAGINA"
+          curl -s -L -A "Python-urllib/3.12" -o b2.out -w "file: %{http_code}\n" "$FILE"
+          echo "--- 3) identita descrittiva ---"
+          curl -s -L -A "ConfrontoOfferte/1.0 (progetto gratuito open data)" -o c1.out -w "pagina: %{http_code}\n" "$PAGINA"
+          curl -s -L -A "ConfrontoOfferte/1.0 (progetto gratuito open data)" -o c2.out -w "file: %{http_code}\n" "$FILE"
+          ls -la *.out
+          echo "--- inizio risposta pagina (curl normale) ---"
+          head -c 700 a1.out
